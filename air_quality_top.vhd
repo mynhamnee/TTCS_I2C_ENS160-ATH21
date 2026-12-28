@@ -1,16 +1,12 @@
--- Arty A7-35T, VHDL-2008. Single master, open drain, external pull-ups.
--- Q=250 at 100 MHz: 4 phases of 2.5 us per I2C bit.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 entity air_quality_top is
  generic (MS: positive := 100000;
           OLED_ENABLE: boolean := true; OLED_ADDR: natural range 0 to 127 := 60);
  port(clk, reset_n: in std_logic; scl,sda: inout std_logic;
       led: out std_logic_vector(3 downto 0));
 end entity;
-
 architecture rtl of air_quality_top is
  subtype octet is std_logic_vector(7 downto 0);
  type bytes is array(natural range <>) of octet;
@@ -28,7 +24,6 @@ architecture rtl of air_quality_top is
    end loop;
    return std_logic_vector(c);
  end;
- -- Font 5x7, 8 columns per character.
  function glyph(c:character) return std_logic_vector is
  begin
  case c is
@@ -67,7 +62,6 @@ architecture rtl of air_quality_top is
  when others => return x"0000000000";
  end case;
  end;
- -- Double Dabble: mot bit moi chu ky, 16 chu ky cho mot hang so.
  subtype bcd5 is unsigned(19 downto 0);
  signal bcd : bcd5 := (others=>'0');
  signal bin : unsigned(15 downto 0) := (others=>'0');
@@ -88,9 +82,7 @@ architecture rtl of air_quality_top is
    return adjusted(18 downto 0)&incoming;
  end;
  signal rstpipe:std_logic_vector(1 downto 0):="11";
-
  signal pull_c,pull_d : std_logic;
-
  signal rst,req,done,failed,busy,ack_err,time_err,len_err,go:std_logic:='0';
  signal target:natural range 0 to 127:=0;
  signal tx:bytes(0 to 8):=(others=>x"00");
@@ -121,8 +113,6 @@ architecture rtl of air_quality_top is
  (x"00",x"81",x"7F",x"D9",x"F1",x"DB",x"40",x"A4",x"A6"),
  (x"00",x"2E",x"AF",others=>x"00"));
 begin
-
- -- req holds the transaction until done. go pulses at the idle boundary.
  go <= req and not busy and not done;
  failed <= ack_err or time_err or len_err;
  pack_tx: for i in 0 to 8 generate
@@ -146,7 +136,6 @@ begin
    if reset_n='0' then rstpipe<="11";
    elsif rising_edge(clk) then rstpipe<=rstpipe(0)&'0'; end if;
  end process;
- -- Application FSM. Only one transaction owns SDA/SCL at a time.
  process(clk)
    variable num:string(1 to 5);
    variable line:string(1 to 16);
@@ -209,7 +198,6 @@ begin
        when 1 =>
          line(1 to 7):="T: ----";
          if climate_ok then
-
            if temp<0 then line(3):='-';end if;
            line(4 to 10):=num(2 to 4)&"."&num(5)&" C";
          end if;
